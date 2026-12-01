@@ -1,12 +1,12 @@
 plugins {
   id 'application'
   id 'java'
-  id 'org.springframework.boot' version '4.1.2'
+  id 'org.springframework.boot' version '4.2.0'
   id 'io.spring.dependency-management' version '1.1.7'
   id 'jacoco'
   id 'maven-publish'
-  id 'com.github.ben-manes.versions' version '0.66.0'
-  id "org.cyclonedx.bom" version "3.5.1"
+  id 'com.github.ben-manes.versions' version '0.67.0'
+  id "org.cyclonedx.bom" version "3.6.1"
   id 'com.avast.gradle.docker-compose' version '0.17.21'
 }
 
@@ -70,5 +70,5 @@ dependencies {
   // Scrapeable registry for the /actuator/prometheus endpoint already in the exposure list
   implementation 'io.micrometer:micrometer-registry-prometheus'
   // Entra access token validation
-  implementation 'com.nimbusds:nimbus-jose-jwt:10.10'
+  implementation 'com.nimbusds:nimbus-jose-jwt:10.11'
 }
