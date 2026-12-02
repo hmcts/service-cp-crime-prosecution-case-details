@@ -24,6 +24,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static uk.gov.hmcts.cp.filters.tracing.TracingFilter.CORRELATION_ID_KEY;
 import static uk.gov.hmcts.cp.security.TestTokens.appOnlyClaims;
 import static uk.gov.hmcts.cp.security.TestTokens.bearer;
 import static uk.gov.hmcts.cp.security.TestTokens.validBearer;
@@ -115,10 +116,10 @@ class AuthenticationIntegrationTest extends IntegrationTestBase {
 
     @Test
     @DisplayName("TracingFilter still runs first, so a rejection is traceable")
-    void rejection_still_carries_the_trace_id_from_the_request() throws Exception {
-        mockMvc.perform(get(CASE_URL).header("traceId", "1234-1234"))
+    void rejection_still_carries_the_correlation_id_from_the_request() throws Exception {
+        mockMvc.perform(get(CASE_URL).header(CORRELATION_ID_KEY, "12345678-1234-1234-1234-123456789012"))
             .andExpect(status().isUnauthorized())
-            .andExpect(header().string("traceId", "1234-1234"));
+            .andExpect(header().string(CORRELATION_ID_KEY, "12345678-1234-1234-1234-123456789012"));
     }
 
     @Test

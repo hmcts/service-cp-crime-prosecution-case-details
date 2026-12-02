@@ -25,7 +25,8 @@ uk.gov.hmcts.cp/
   config/
     AuthProperties                          @Value auth.*; fails startup on incomplete/non-enforcing config
     EntraAuthConfig                         @Bean cached, rate-limited JWKSource
-    AppConfig                         @Bean RestTemplate
+    AppConfig                         @Bean RestTemplate from RestTemplateBuilder, with OutboundTracingInterceptor
+    OutboundTracingInterceptor        Adds X-Correlation-Id from MDC to every backend call
     AppPropertiesBackend              @Value AMP_BACKEND_URL, CP_BACKEND_URL
   controllers/
     CaseDetailController              Implements generated API; delegates to CaseDetailService
@@ -38,7 +39,8 @@ uk.gov.hmcts.cp/
     GlobalExceptionHandler            Maps EntityNotFoundException → 404; ValidationException → 400
   filters/
     auth/EntraAuthenticationFilter          Validates Entra app-only tokens; ordered after TracingFilter
-    TracingFilter                     Reads/generates X-Correlation-Id; propagates via MDC
+    tracing/TracingFilter             X-Correlation-Id from the request, or generated via UUIDService; to MDC and response
+    tracing/UUIDService               Injectable ID generator
   mappers/
     CaseDetailMapper                  Maps domain DTOs to API response model
   security/
@@ -74,7 +76,7 @@ uk.gov.hmcts.cp/
 - **Mappers are pure**: `CaseDetailMapper` transforms domain types to API response — no business logic, no HTTP calls.
 
 - **Token validation is enumerated, not prefix-matched**: `ExemptPathPolicy` holds an exact-match list of `/actuator` paths; `ExemptPathPolicyTest` enumerates the OpenAPI contract so a new endpoint fails the build until classified. See `docs/Authentication.md`.
-- **Filter order is load-bearing**: `TracingFilter` is `LOWEST_PRECEDENCE - 20` and `EntraAuthenticationFilter` `- 10`, so auth-failure logs still carry the trace id.
+- **Filter order is load-bearing**: `TracingFilter` is `HIGHEST_PRECEDENCE` and `EntraAuthenticationFilter` `LOWEST_PRECEDENCE - 10`, so auth-failure responses and logs still carry the correlation ID.
 - **PMD is pinned to 7.27.0** in `gradle/pmd.gradle` to match the `code-analysis` workflow; the Gradle default lags and misses rules that fail CI.
 
 ## Debugging

@@ -1,6 +1,7 @@
 package uk.gov.hmcts.cp.config;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.client.RestTemplate;
@@ -14,8 +15,11 @@ public class AppConfig {
     private String applicationName;
 
     @Bean
-    public RestTemplate restTemplate() {
-        return new RestTemplate();
+    public RestTemplate restTemplate(final RestTemplateBuilder restTemplateBuilder,
+                                     final OutboundTracingInterceptor outboundTracingInterceptor) {
+        return restTemplateBuilder
+                .additionalInterceptors(outboundTracingInterceptor)
+                .build();
     }
 
     @Bean
