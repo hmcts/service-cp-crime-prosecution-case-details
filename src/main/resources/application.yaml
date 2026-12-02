@@ -22,6 +22,10 @@ spring:
   web:
     resources:
       add-mappings: false     # disable serving any static resources and 404 message
+  http:
+    clients:
+      imperative:
+        factory: simple       # same HttpURLConnection client as a plain RestTemplate
 
 # Entra app-only access token validation; OFF/OBSERVE are rejected at startup outside local and test
 auth:
