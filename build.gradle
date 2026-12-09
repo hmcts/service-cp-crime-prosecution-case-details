@@ -36,7 +36,8 @@ springBoot {
 // Sadly, dependabot does not track dependencies in the apply-from files
 dependencies {
   // Api spec
-  implementation "uk.gov.hmcts.cp:api-cp-crime-prosecution-case-details:1.0.1"
+  implementation "uk.gov.hmcts.cp:api-cp-crime-prosecution-case-details:1.0.3"
+  implementation 'io.swagger.core.v3:swagger-annotations:3.0.0'
 
 
   // Java core
