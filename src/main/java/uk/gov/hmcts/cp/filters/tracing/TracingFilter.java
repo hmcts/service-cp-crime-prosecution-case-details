@@ -24,23 +24,74 @@ public class TracingFilter extends OncePerRequestFilter {
     public static final String APPLICATION_NAME = "applicationName";
 
     private final String applicationName;
+    private final UUIDService uuidService;
 
-    public TracingFilter(@Value("${spring.application.name}") final String applicationName) {
+    public TracingFilter(@Value("${spring.application.name}") final String applicationName,
+                         final UUIDService uuidService) {
         super();
         this.applicationName = applicationName;
+        this.uuidService = uuidService;
     }
 
     @Override
-    protected void doFilterInternal(final HttpServletRequest request, final HttpServletResponse response, final FilterChain filterChain) throws ServletException, IOException {
-        MDC.put(APPLICATION_NAME, applicationName);
-        if (request.getHeader(TRACE_ID) != null) {
-            MDC.put(TRACE_ID, request.getHeader(TRACE_ID));
-            response.setHeader(TRACE_ID, request.getHeader(TRACE_ID));
+    protected boolean shouldNotFilterErrorDispatch() {
+        return false;
+    }
+
+    @Override
+    protected void doFilterInternal(final HttpServletRequest request,
+                                    final HttpServletResponse response,
+                                    final FilterChain filterChain) throws ServletException, IOException {
+        final String previousApplicationName = MDC.get(APPLICATION_NAME);
+        final String previousCorrelationId = MDC.get(CorrelationId.HEADER);
+        final String previousTraceId = MDC.get(TRACE_ID);
+        final String previousSpanId = MDC.get(SPAN_ID);
+        try {
+            MDC.put(APPLICATION_NAME, applicationName);
+            final String correlationId = resolveCorrelationId(request);
+            request.setAttribute(CorrelationId.HEADER, correlationId);
+            MDC.put(CorrelationId.HEADER, correlationId);
+            response.setHeader(CorrelationId.HEADER, correlationId);
+            passThrough(request, response, TRACE_ID);
+            passThrough(request, response, SPAN_ID);
+            filterChain.doFilter(request, response);
+        } finally {
+            restore(APPLICATION_NAME, previousApplicationName);
+            restore(CorrelationId.HEADER, previousCorrelationId);
+            restore(TRACE_ID, previousTraceId);
+            restore(SPAN_ID, previousSpanId);
         }
-        if (request.getHeader(SPAN_ID) != null) {
-            MDC.put(SPAN_ID, request.getHeader(SPAN_ID));
-            response.setHeader(SPAN_ID, request.getHeader(SPAN_ID));
+    }
+
+    private String resolveCorrelationId(final HttpServletRequest request) {
+        final Object alreadyResolved = request.getAttribute(CorrelationId.HEADER);
+        String correlationId = alreadyResolved instanceof String resolved
+                ? resolved
+                : request.getHeader(CorrelationId.HEADER);
+        if (!CorrelationId.isValid(correlationId)) {
+            correlationId = uuidService.randomString();
+            log.info("No usable X-Correlation-Id header. Generated correlationId:{}", correlationId);
         }
-        filterChain.doFilter(request, response);
+        return correlationId;
+    }
+
+    private void passThrough(final HttpServletRequest request,
+                             final HttpServletResponse response,
+                             final String header) {
+        final String value = request.getHeader(header);
+        if (value != null) {
+            MDC.put(header, value);
+            response.setHeader(header, value);
+        }
+    }
+
+    // Spring Boot's OpenTelemetry integration owns traceId and spanId in MDC, so put back what was
+    // there rather than clearing the key.
+    private void restore(final String key, final String previous) {
+        if (previous == null) {
+            MDC.remove(key);
+        } else {
+            MDC.put(key, previous);
+        }
     }
 }
