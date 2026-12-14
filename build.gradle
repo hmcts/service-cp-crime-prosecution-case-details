@@ -71,5 +71,5 @@ dependencies {
   // Scrapeable registry for the /actuator/prometheus endpoint already in the exposure list
   implementation 'io.micrometer:micrometer-registry-prometheus'
   // Entra access token validation
-  implementation 'com.nimbusds:nimbus-jose-jwt:10.11'
+  implementation 'com.nimbusds:nimbus-jose-jwt:10.11.1'
 }
